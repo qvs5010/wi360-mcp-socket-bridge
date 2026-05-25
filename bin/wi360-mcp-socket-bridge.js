@@ -26,6 +26,19 @@ const socket = io(bridgeUrl, {
 });
 
 let attached = false;
+const pendingChunks = [];
+
+const forwardChunk = (chunk) => {
+  socket.emit('mcp-client-message', {
+    session_id: sessionId,
+    session_key: sessionKey,
+    data: chunk.toString('utf8'),
+  }, (reply = {}) => {
+    if (reply && reply.success === false) {
+      fail(reply.error || 'failed to forward MCP message');
+    }
+  });
+};
 
 socket.on('connect', () => {
   socket.emit('mcp-session-attach', {
@@ -36,6 +49,9 @@ socket.on('connect', () => {
       fail(reply.error || 'failed to attach MCP session');
     }
     attached = true;
+    while (pendingChunks.length > 0) {
+      forwardChunk(pendingChunks.shift());
+    }
     process.stderr.write(`[wi360-mcp-socket-bridge] attached ${desktop} until ${reply.expires_at || 'unknown'}\n`);
     process.stdin.resume();
   });
@@ -68,16 +84,11 @@ socket.on('mcp-session-closed', (message = {}) => {
 
 process.stdin.pause();
 process.stdin.on('data', (chunk) => {
-  if (!attached) return;
-  socket.emit('mcp-client-message', {
-    session_id: sessionId,
-    session_key: sessionKey,
-    data: chunk.toString('utf8'),
-  }, (reply = {}) => {
-    if (reply && reply.success === false) {
-      fail(reply.error || 'failed to forward MCP message');
-    }
-  });
+  if (!attached) {
+    pendingChunks.push(Buffer.from(chunk));
+    return;
+  }
+  forwardChunk(chunk);
 });
 
 process.stdin.on('end', () => {
