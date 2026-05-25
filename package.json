@@ -1,0 +1,27 @@
+{
+  "name": "wi360-mcp-socket-bridge",
+  "version": "0.1.0",
+  "description": "STDIO MCP bridge for Wi360 vDesktop Touchpoint sessions over authenticated Socket.IO.",
+  "type": "module",
+  "bin": {
+    "wi360-mcp-socket-bridge": "bin/wi360-mcp-socket-bridge.js"
+  },
+  "scripts": {
+    "start": "node bin/wi360-mcp-socket-bridge.js",
+    "check": "node --check bin/wi360-mcp-socket-bridge.js"
+  },
+  "keywords": [
+    "mcp",
+    "wi360",
+    "vdesktop",
+    "touchpoint",
+    "socket.io"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
